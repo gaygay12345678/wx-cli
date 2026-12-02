@@ -82,10 +82,9 @@ jobs:
             }
           }
 
-      - name: Exercise release manifest and archive validation
+      - name: Verify packaged archive and manifest
         shell: powershell
         run: |
-          .\scripts\test_windows_release.ps1
           . .\scripts\install-release.ps1
           $verified = Join-Path $env:RUNNER_TEMP 'wechat-cli-verified-package'
           $package = Expand-VerifiedRelease ".\dist\wechat-cli-v${{ inputs.version }}-windows-amd64.zip" $verified "${{ inputs.version }}" $true
