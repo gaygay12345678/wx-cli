@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-                  repository: r266-tech/wx-cli
+          repository: r266-tech/wx-cli
 
           ref: refs/tags/v${{ inputs.version }}
           fetch-depth: 0
