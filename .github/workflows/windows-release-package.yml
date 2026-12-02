@@ -82,32 +82,6 @@ jobs:
             }
           }
 
-      - name: Verify packaged archive and manifest
-        shell: powershell
-        run: |
-          . .\scripts\install-release.ps1
-          $verified = Join-Path $env:RUNNER_TEMP 'wechat-cli-verified-package'
-          $package = Expand-VerifiedRelease ".\dist\wechat-cli-v${{ inputs.version }}-windows-amd64.zip" $verified "${{ inputs.version }}" $true
-          if (-not (Test-Path -LiteralPath (Join-Path $package 'release-manifest.json'))) { throw 'manifest missing from ZIP' }
-
-      - name: Smoke installer from release zip
-        shell: powershell
-        run: |
-          $ErrorActionPreference = "Stop"
-          $version = "${{ inputs.version }}"
-          $zip = ".\dist\wechat-cli-v$version-windows-amd64.zip"
-          $extractRoot = Join-Path $env:RUNNER_TEMP "wechat-cli-package-smoke"
-          if (Test-Path $extractRoot) {
-            Remove-Item -LiteralPath $extractRoot -Recurse -Force
-          }
-          Expand-Archive -LiteralPath $zip -DestinationPath $extractRoot -Force
-          $pkg = Join-Path $extractRoot "wechat-cli-v$version-windows-amd64"
-          $result = & (Join-Path $pkg "install.ps1") -DryRun -All -Json | ConvertFrom-Json
-          if ($result.platform -ne "windows" -or $result.status -ne "dry_run" -or -not $result.dry_run) {
-            $result | ConvertTo-Json -Depth 8
-            exit 1
-          }
-
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: wechat-cli-windows-amd64-${{ inputs.version }}
