@@ -4,8 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "wechat-cli candidate version without leading v (for example 2.0.1-rc.6)"
+        description: "Custom Windows candidate version"
         required: true
+        default: "2.0.9-rc.1"
       wcdb_version:
         description: "Tencent/WCDB release version without leading v"
         required: true
@@ -13,15 +14,11 @@ on:
 
 jobs:
   package:
-    # WCDB 2.1.16's release build targets the Visual Studio 2022 generator.
-    # Pin the matching image instead of following windows-latest to VS 2026.
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: r266-tech/wx-cli
-
-          ref: refs/tags/v${{ inputs.version }}
+          ref: main
           fetch-depth: 0
 
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
@@ -46,8 +43,17 @@ jobs:
 
       - name: Package wechat-cli for Windows
         shell: powershell
+        env:
+          WECHAT_CLI_ALLOW_UNTAGGED_PACKAGE: "1"
         run: |
-          .\scripts\package-windows.ps1 -Version "${{ inputs.version }}" -WcdbLib .\lib\libWCDB.dll
+          $version = "${{ inputs.version }}"
+          if ($version -ne '2.0.9-rc.1') { throw 'This custom build expects version 2.0.9-rc.1' }
+          $product = (Resolve-Path 'cmd/wechat-cli/product.go').Path
+          $text = Get-Content -Raw -LiteralPath $product
+          $patched = [regex]::Replace($text, 'appVersion\s*=\s*"[^"]+"', 'appVersion    = "' + $version + '"')
+          if ($patched -eq $text) { throw 'appVersion not found' }
+          [IO.File]::WriteAllText($product, $patched)
+          .\scripts\package-windows.ps1 -Version $version -WcdbLib .\lib\libWCDB.dll
 
       - name: Verify packaged binary identity
         shell: powershell
